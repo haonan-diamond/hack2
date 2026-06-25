@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { Resend } from "resend";
 import { config, requireEmailConfig } from "../config.js";
 
 export interface FileAlert {
@@ -55,23 +56,18 @@ function escapeHtml(s: string): string {
 
 async function sendViaResend(alerts: FileAlert[]): Promise<void> {
   const subject = `[FolderPulse] ${alerts.length} new file${alerts.length === 1 ? "" : "s"}`;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.resendApiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: config.smtp.from,
-      to: [config.alertTo],
-      subject,
-      html: buildHtml(alerts),
-    }),
+  const resend = new Resend(config.resendApiKey);
+
+  const { error } = await resend.emails.send({
+    from: config.smtp.from,
+    to: [config.alertTo!],
+    subject,
+    html: buildHtml(alerts),
+    text: alerts.map((a) => `${a.provider}: ${a.name} ${a.link ?? ""}`).join("\n"),
   });
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Resend error ${res.status}: ${body}`);
+  if (error) {
+    throw new Error(`Resend error: ${error.name} — ${error.message}`);
   }
 }
 

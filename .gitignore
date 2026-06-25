@@ -9,6 +9,9 @@ data/
 out/
 *.log
 
+# generated email previews
+src/invoice/preview-level-*.html
+
 .venv/
 __pycache__/
 *.py[cod]

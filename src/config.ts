@@ -25,6 +25,12 @@ export const config = {
 
   resendApiKey: optional(process.env.RESEND_API_KEY),
 
+  // From address for invoice emails (verified Resend domain in prod).
+  invoiceFrom:
+    optional(process.env.INVOICE_FROM) ??
+    optional(process.env.SMTP_FROM) ??
+    "Matt's Photography <onboarding@resend.dev>",
+
   google: {
     clientId: optional(process.env.GOOGLE_CLIENT_ID),
     clientSecret: optional(process.env.GOOGLE_CLIENT_SECRET),
