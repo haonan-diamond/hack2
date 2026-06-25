@@ -362,7 +362,7 @@ export async function enhanceCurrentThreatPhoto(
   threatId: string,
 ): Promise<ThreatPhotoStatus> {
   const store = loadThreatPhotoStore();
-  const sequence = getThreatOrThrow(store, threatId);
+  const sequence = getOrCreateThreat(store, threatId);
   const currentVersion = sequence.versions[sequence.currentVersion];
   if (!currentVersion) {
     throw new Error(`Threat ${sequence.threatId} has no current photo version`);

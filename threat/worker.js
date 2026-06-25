@@ -23,6 +23,13 @@ export default {
       return json({ ok: true, status });
     }
 
+    const enchanceMatch = url.pathname.match(/^\/api\/threats\/([^/]+)\/enchance$/);
+    if (request.method === "POST" && enchanceMatch) {
+      const status = await enchanceThreat(env, decodeURIComponent(enchanceMatch[1]));
+      if (!status) return json({ ok: false, error: "Threat has no ingested photo" }, 404);
+      return json({ ok: true, status });
+    }
+
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/warning" || url.pathname.startsWith("/warning/"))) {
       return html(warningHtml());
     }
@@ -73,8 +80,7 @@ async function handleThreatWebhook(request, env) {
 }
 
 async function advanceThreat(env, threatId) {
-  const threat = await loadThreat(env, threatId);
-  if (!threat) return null;
+  const threat = (await loadThreat(env, threatId)) || createDefaultThreat(threatId);
 
   const nextVersion = threat.currentVersion + 1;
   if (!threat.versions[nextVersion]) {
@@ -87,6 +93,28 @@ async function advanceThreat(env, threatId) {
   }
 
   return toStatus(await loadThreat(env, threatId));
+}
+
+async function enchanceThreat(env, threatId) {
+  const threat = (await loadThreat(env, threatId)) || createDefaultThreat(threatId);
+  const current = threat.versions[threat.currentVersion];
+  const nextVersion = threat.versions.length;
+  const now = new Date().toISOString();
+  const enhanced = await stubEnchancedPhotoSubagent(threat, current, nextVersion);
+
+  threat.versions.push({
+    version: nextVersion,
+    fatnessMultiplier: current.fatnessMultiplier,
+    url: enhanced.url,
+    name: enhanced.name,
+    createdAt: now,
+    source: "enhance",
+  });
+  threat.currentVersion = nextVersion;
+  threat.updatedAt = now;
+
+  await saveThreat(env, threat);
+  return toStatus(threat);
 }
 
 async function createAndSwitchToNextVersion(env, threat) {
@@ -121,6 +149,13 @@ async function stubFatterPhotoSubagent(threat, nextVersion) {
   };
 }
 
+async function stubEnchancedPhotoSubagent(threat, current, nextVersion) {
+  return {
+    url: appendEnchancementQuery(current.url, threat.threatId, nextVersion),
+    name: `${current.name} enhanced`,
+  };
+}
+
 async function getThreatStatus(env, threatId) {
   const threat = await loadThreat(env, threatId);
   return threat ? toStatus(threat) : null;
@@ -133,6 +168,34 @@ async function loadThreat(env, threatId) {
 
 async function saveThreat(env, threat) {
   await env.THREAT_PHOTOS.put(threatKey(threat.threatId), JSON.stringify(threat));
+}
+
+function createDefaultThreat(threatId) {
+  const now = new Date().toISOString();
+  const sourcePhotoName = "Private gallery preview";
+  const url = `https://picsum.photos/seed/${encodeURIComponent(`${threatId}-wedding`)}/900/1125`;
+
+  return {
+    threatId,
+    sourcePhoto: {
+      url,
+      name: sourcePhotoName,
+      ingestedAt: now,
+    },
+    versions: [
+      {
+        version: 0,
+        fatnessMultiplier: 1,
+        url,
+        name: sourcePhotoName,
+        createdAt: now,
+        source: "webhook",
+      },
+    ],
+    currentVersion: 0,
+    buttonClickCount: 0,
+    updatedAt: now,
+  };
 }
 
 function toStatus(threat) {
@@ -165,6 +228,11 @@ function appendVersionQuery(sourceUrl, threatId, version) {
   const separator = sourceUrl.includes("?") ? "&" : "?";
   const fatness = Number((1 + version * 0.1).toFixed(2));
   return `${sourceUrl}${separator}threat=${encodeURIComponent(threatId)}&version=${version}&fatness=${fatness}`;
+}
+
+function appendEnchancementQuery(sourceUrl, threatId, version) {
+  const separator = sourceUrl.includes("?") ? "&" : "?";
+  return `${sourceUrl}${separator}threat=${encodeURIComponent(threatId)}&version=${version}&enhance=portrait-polish`;
 }
 
 function generatedPhotoUrl(threatId, sourcePhotoName, version) {
@@ -399,6 +467,7 @@ function warningHtml() {
       <p class="dek">A finished wedding set is ready. The preview keeps moving until the invoice is settled.</p>
       <div class="controls">
         <button id="passed">6h passed</button>
+        <button id="enchance">enchance</button>
         <a class="pay" id="payLink" href="mailto:studio@example.com?subject=Invoice%20payment">Pay invoice</a>
       </div>
       <div class="error" id="error"></div>
@@ -421,7 +490,8 @@ function warningHtml() {
   const id = params.get("id") || (pathId && decodeURIComponent(pathId)) || "anonymous";
   const pay = params.get("pay");
   const photo = document.getElementById("photo");
-  const button = document.getElementById("passed");
+  const passedButton = document.getElementById("passed");
+  const enchanceButton = document.getElementById("enchance");
   const error = document.getElementById("error");
   const payLink = document.getElementById("payLink");
   if (pay) payLink.href = pay;
@@ -443,11 +513,11 @@ function warningHtml() {
     if (!response.ok || !data.ok) throw new Error(data.error || response.statusText);
     render(data.status);
   }
-  button.addEventListener("click", async () => {
+  async function postAndRender(path, button) {
     button.disabled = true;
     error.textContent = "";
     try {
-      const response = await fetch("/api/threats/" + encodeURIComponent(id) + "/6h-passed", { method: "POST" });
+      const response = await fetch(path, { method: "POST" });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || response.statusText);
       render(data.status);
@@ -456,6 +526,14 @@ function warningHtml() {
     } finally {
       button.disabled = false;
     }
+  }
+
+  passedButton.addEventListener("click", async () => {
+    await postAndRender("/api/threats/" + encodeURIComponent(id) + "/6h-passed", passedButton);
+  });
+
+  enchanceButton.addEventListener("click", async () => {
+    await postAndRender("/api/threats/" + encodeURIComponent(id) + "/enchance", enchanceButton);
   });
   loadStatus().catch((err) => { error.textContent = String(err.message || err); render(fallbackStatus()); });
 </script>

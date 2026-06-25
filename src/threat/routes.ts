@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   advanceThreatPhotoAfterButtonClick,
   createNextThreatPhotoVersion,
+  enhanceCurrentThreatPhoto,
   getThreatPhotoStatus,
   ingestThreatPhotoFromWebhook,
   listThreatPhotoStatuses,
@@ -81,6 +82,15 @@ threatRouter.get("/api/threats/:id", (req, res) => {
 threatRouter.post("/api/threats/:id/6h-passed", async (req, res) => {
   try {
     const status = await advanceThreatPhotoAfterButtonClick(req.params.id);
+    res.json({ ok: true, status });
+  } catch (err) {
+    res.status(404).json({ ok: false, error: String(err) });
+  }
+});
+
+threatRouter.post("/api/threats/:id/enchance", async (req, res) => {
+  try {
+    const status = await enhanceCurrentThreatPhoto(req.params.id);
     res.json({ ok: true, status });
   } catch (err) {
     res.status(404).json({ ok: false, error: String(err) });
