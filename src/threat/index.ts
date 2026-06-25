@@ -20,7 +20,7 @@ export interface ThreatPhotoVersion {
   url: string;
   name: string;
   createdAt: string;
-  source: "webhook" | "subagent";
+  source: "webhook" | "subagent" | "enhance";
 }
 
 export interface ThreatPhotoSequence {
@@ -66,6 +66,12 @@ export interface GenerateFatterPhotoInput {
 export interface GeneratedFatterPhoto {
   url: string;
   name: string;
+}
+
+export interface GenerateEnhancedPhotoInput {
+  threatId: string;
+  currentVersion: ThreatPhotoVersion;
+  nextVersion: number;
 }
 
 function defaultThreatPhotoStore(): ThreatPhotoStore {
@@ -122,6 +128,15 @@ function appendDeterministicVersionQuery(
   return `${sourceUrl}${separator}threat=${encodeURIComponent(threatId)}&version=${version}&fatness=${fatnessMultiplier}`;
 }
 
+function appendEnhancementQuery(
+  sourceUrl: string,
+  threatId: string,
+  version: number,
+): string {
+  const separator = sourceUrl.includes("?") ? "&" : "?";
+  return `${sourceUrl}${separator}threat=${encodeURIComponent(threatId)}&version=${version}&enhance=portrait-polish`;
+}
+
 function deterministicGeneratedPhotoUrl(
   threatId: string,
   sourcePhotoName: string,
@@ -176,6 +191,45 @@ function getThreatOrThrow(store: ThreatPhotoStore, threatId: string): ThreatPhot
   return sequence;
 }
 
+function createDefaultThreatSequence(threatId: string): ThreatPhotoSequence {
+  const normalizedThreatId = normalizeThreatId(threatId);
+  const now = new Date().toISOString();
+  const sourcePhotoName = "Private gallery preview";
+  const url = `https://picsum.photos/seed/${encodeURIComponent(`${normalizedThreatId}-wedding`)}/900/1125`;
+
+  return {
+    threatId: normalizedThreatId,
+    sourcePhoto: {
+      url,
+      name: sourcePhotoName,
+      ingestedAt: now,
+    },
+    versions: [
+      {
+        version: 0,
+        fatnessMultiplier: 1,
+        url,
+        name: sourcePhotoName,
+        createdAt: now,
+        source: "webhook",
+      },
+    ],
+    currentVersion: 0,
+    buttonClickCount: 0,
+    updatedAt: now,
+  };
+}
+
+function getOrCreateThreat(store: ThreatPhotoStore, threatId: string): ThreatPhotoSequence {
+  const normalizedThreatId = normalizeThreatId(threatId);
+  const existing = store.threats[normalizedThreatId];
+  if (existing) return existing;
+
+  const sequence = createDefaultThreatSequence(normalizedThreatId);
+  store.threats[normalizedThreatId] = sequence;
+  return sequence;
+}
+
 export async function stubFatterPhotoSubagent(
   input: GenerateFatterPhotoInput,
 ): Promise<GeneratedFatterPhoto> {
@@ -191,6 +245,15 @@ export async function stubFatterPhotoSubagent(
   return {
     url,
     name: `${input.sourcePhoto.name} +${input.nextVersion * 10}%`,
+  };
+}
+
+export async function stubEnhancedPhotoSubagent(
+  input: GenerateEnhancedPhotoInput,
+): Promise<GeneratedFatterPhoto> {
+  return {
+    url: appendEnhancementQuery(input.currentVersion.url, input.threatId, input.nextVersion),
+    name: `${input.currentVersion.name} enhanced`,
   };
 }
 
@@ -227,7 +290,7 @@ export async function createNextThreatPhotoVersion(
   threatId: string,
 ): Promise<ThreatPhotoStatus> {
   const store = loadThreatPhotoStore();
-  const sequence = getThreatOrThrow(store, threatId);
+  const sequence = getOrCreateThreat(store, threatId);
   const nextVersion = sequence.versions.length;
   const previousVersion = sequence.versions[nextVersion - 1];
   if (!previousVersion) {
@@ -261,7 +324,7 @@ export async function advanceThreatPhotoAfterButtonClick(
   threatId: string,
 ): Promise<ThreatPhotoStatus> {
   const store = loadThreatPhotoStore();
-  const sequence = getThreatOrThrow(store, threatId);
+  const sequence = getOrCreateThreat(store, threatId);
   const nextVersion = sequence.currentVersion + 1;
 
   if (!sequence.versions[nextVersion]) {
@@ -290,6 +353,39 @@ export async function advanceThreatPhotoAfterButtonClick(
   sequence.currentVersion = nextVersion;
   sequence.buttonClickCount += 1;
   sequence.updatedAt = new Date().toISOString();
+
+  saveThreatPhotoStore(store);
+  return toThreatPhotoStatus(sequence);
+}
+
+export async function enhanceCurrentThreatPhoto(
+  threatId: string,
+): Promise<ThreatPhotoStatus> {
+  const store = loadThreatPhotoStore();
+  const sequence = getThreatOrThrow(store, threatId);
+  const currentVersion = sequence.versions[sequence.currentVersion];
+  if (!currentVersion) {
+    throw new Error(`Threat ${sequence.threatId} has no current photo version`);
+  }
+
+  const nextVersion = sequence.versions.length;
+  const enhanced = await stubEnhancedPhotoSubagent({
+    threatId: sequence.threatId,
+    currentVersion,
+    nextVersion,
+  });
+  const now = new Date().toISOString();
+
+  sequence.versions.push({
+    version: nextVersion,
+    fatnessMultiplier: currentVersion.fatnessMultiplier,
+    url: enhanced.url,
+    name: enhanced.name,
+    createdAt: now,
+    source: "enhance",
+  });
+  sequence.currentVersion = nextVersion;
+  sequence.updatedAt = now;
 
   saveThreatPhotoStore(store);
   return toThreatPhotoStatus(sequence);

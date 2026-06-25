@@ -195,6 +195,7 @@
       <p class="dek">A finished wedding set is ready. The preview keeps moving until the invoice is settled.</p>
       <div class="controls">
         <button id="passed">6h passed</button>
+        <button id="enchance">enchance</button>
         <a class="pay" id="payLink" href="mailto:studio@example.com?subject=Invoice%20payment">Pay invoice</a>
       </div>
       <div class="error" id="error"></div>
@@ -217,7 +218,8 @@
   const id = params.get("id") || (pathId && decodeURIComponent(pathId)) || "anonymous";
   const pay = params.get("pay");
   const photo = document.getElementById("photo");
-  const button = document.getElementById("passed");
+  const passedButton = document.getElementById("passed");
+  const enchanceButton = document.getElementById("enchance");
   const error = document.getElementById("error");
   const payLink = document.getElementById("payLink");
 
@@ -255,11 +257,11 @@
     render(data.status);
   }
 
-  button.addEventListener("click", async () => {
+  async function postAndRender(path, button) {
     button.disabled = true;
     error.textContent = "";
     try {
-      const response = await fetch("/api/threats/" + encodeURIComponent(id) + "/6h-passed", {
+      const response = await fetch(path, {
         method: "POST"
       });
       const data = await response.json();
@@ -270,6 +272,14 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  passedButton.addEventListener("click", async () => {
+    await postAndRender("/api/threats/" + encodeURIComponent(id) + "/6h-passed", passedButton);
+  });
+
+  enchanceButton.addEventListener("click", async () => {
+    await postAndRender("/api/threats/" + encodeURIComponent(id) + "/enchance", enchanceButton);
   });
 
   loadStatus().catch((err) => {
