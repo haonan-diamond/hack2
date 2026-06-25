@@ -207,54 +207,234 @@ function warningHtml() {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Warning</title>
+<title>Final Gallery Hold</title>
 <style>
-  :root { --warn: #ffb302; --danger: #ff3b30; --bg: #0e0e11; --panel: #15151a; --line: #2a2a32; }
+  :root {
+    --ink: #161616;
+    --paper: #f7f7f3;
+    --soft: #e9e7df;
+    --muted: #706d66;
+    --accent: #b84d62;
+    --accent-dark: #34151d;
+    --line: rgba(22, 22, 22, .16);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% -10%, #24242b, var(--bg)); color: #f5f5f7; font: 16px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; padding: 24px; }
-  .card { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid #26262e; border-radius: 18px; padding: 26px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
-  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,179,2,.12); color: var(--warn); border: 1px solid rgba(255,179,2,.35); padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .3px; }
-  h1 { font-size: 20px; margin: 18px 0 6px; }
-  .sub { color: #a1a1aa; font-size: 14px; margin: 0 0 22px; }
-  .frame { position: relative; margin: 0 auto 10px; width: min(100%, 260px); aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; background: #222; border: 1px solid var(--line); }
-  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .caption { font-size: 12px; color: #71717a; margin: 0 0 4px; }
-  .level { font-size: 13px; color: var(--danger); font-weight: 700; margin: 0 0 20px; }
-  button { width: 100%; padding: 14px 18px; background: var(--warn); color: #1a1200; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; transition: transform .1s ease, filter .15s ease; }
-  button:hover { filter: brightness(1.06); }
-  button:active { transform: scale(.98); }
-  button:disabled { cursor: wait; filter: grayscale(.4); }
-  .id { margin-top: 16px; font-size: 11px; color: #52525b; }
-  .error { color: #ff8a80; font-size: 13px; min-height: 20px; margin-top: 12px; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    color: var(--ink);
+    background:
+      linear-gradient(90deg, rgba(22, 22, 22, .055) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(22, 22, 22, .045) 1px, transparent 1px),
+      var(--paper);
+    background-size: 42px 42px;
+    font: 16px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .shell {
+    width: min(1180px, calc(100% - 32px));
+    min-height: 100dvh;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(320px, .72fr);
+    gap: clamp(22px, 4vw, 64px);
+    align-items: center;
+    padding: clamp(18px, 4vw, 48px) 0;
+  }
+  .copy {
+    display: grid;
+    align-content: center;
+    gap: 24px;
+    min-width: 0;
+  }
+  .label {
+    width: fit-content;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .48);
+    padding: 8px 12px;
+    border-radius: 999px;
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 760;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  h1 {
+    max-width: 780px;
+    margin: 0;
+    font-size: clamp(52px, 9vw, 122px);
+    line-height: .88;
+    letter-spacing: -.07em;
+    font-weight: 860;
+  }
+  .dek {
+    max-width: 580px;
+    margin: 0;
+    color: var(--muted);
+    font-size: clamp(17px, 2vw, 22px);
+    line-height: 1.38;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  button, .pay {
+    min-height: 50px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    padding: 0 19px;
+    font: inherit;
+    font-weight: 820;
+    cursor: pointer;
+    transition: transform .18s ease, background .18s ease, color .18s ease;
+    white-space: nowrap;
+  }
+  button {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .pay {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    background: transparent;
+    color: var(--ink);
+  }
+  button:hover, .pay:hover { transform: translateY(-2px); }
+  button:active, .pay:active { transform: translateY(0); }
+  button:disabled { cursor: wait; opacity: .68; transform: none; }
+  .photo-panel {
+    position: relative;
+    min-width: 0;
+  }
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 28px;
+    background: var(--soft);
+    border: 1px solid rgba(22, 22, 22, .2);
+    box-shadow: 0 34px 90px rgba(52, 21, 29, .18);
+  }
+  .frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 14px solid rgba(247, 247, 243, .72);
+    pointer-events: none;
+  }
+  .frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: saturate(.9) contrast(1.03);
+    transform: scale(1.012);
+  }
+  .ledger {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: end;
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .ledger strong {
+    display: block;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .cycle {
+    color: var(--accent);
+    font-weight: 820;
+    text-align: right;
+  }
+  .error {
+    min-height: 20px;
+    color: var(--accent);
+    font-size: 13px;
+  }
+  .fine {
+    max-width: 48ch;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .copy, .photo-panel {
+      animation: rise .7s cubic-bezier(.16, 1, .3, 1) both;
+    }
+    .photo-panel { animation-delay: .08s; }
+    .frame img.changed { animation: photoSwap .42s cubic-bezier(.16, 1, .3, 1); }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes photoSwap {
+    from { opacity: .38; transform: scale(1.055); }
+    to { opacity: 1; transform: scale(1.012); }
+  }
+  @media (max-width: 760px) {
+    .shell {
+      width: min(100% - 28px, 520px);
+      grid-template-columns: 1fr;
+      align-content: start;
+      padding: 18px 0 34px;
+    }
+    h1 { font-size: clamp(48px, 16vw, 76px); }
+    .photo-panel { order: -1; }
+    .frame { border-radius: 22px; }
+    .controls { display: grid; grid-template-columns: 1fr; }
+    button, .pay { width: 100%; justify-content: center; }
+  }
 </style>
 </head>
 <body>
-  <div class="card">
-    <span class="badge">WARNING</span>
-    <h1>Every 6 hours, the last photo gets 10% fatter.</h1>
-    <p class="sub">Webhook photo in. Subagent fattens it. Each click switches to the next photo.</p>
-    <div class="frame"><img id="photo" alt="the current threat photo" /></div>
-    <p class="caption" id="caption">current photo</p>
-    <p class="level" id="level"></p>
-    <button id="passed">6h passed</button>
-    <p class="error" id="error"></p>
-    <p class="id" id="idLabel"></p>
-  </div>
+  <main class="shell">
+    <section class="copy" aria-labelledby="title">
+      <div class="label">Final gallery pending</div>
+      <h1 id="title">Payment clears the gallery.</h1>
+      <p class="dek">A finished wedding set is ready. The preview keeps moving until the invoice is settled.</p>
+      <div class="controls">
+        <button id="passed">6h passed</button>
+        <a class="pay" id="payLink" href="mailto:studio@example.com?subject=Invoice%20payment">Pay invoice</a>
+      </div>
+      <div class="error" id="error"></div>
+      <p class="fine">Questions about payment or delivery? Reply to the original invoice email.</p>
+    </section>
+    <section class="photo-panel" aria-label="Gallery preview">
+      <div class="frame"><img id="photo" alt="wedding gallery preview" /></div>
+      <div class="ledger">
+        <div>
+          <strong id="caption">Private gallery preview</strong>
+          <span id="idLabel"></span>
+        </div>
+        <div class="cycle" id="level"></div>
+      </div>
+    </section>
+  </main>
 <script>
   const params = new URLSearchParams(location.search);
   const pathId = (location.pathname.match(/\\/warning\\/(.+)$/) || [])[1];
   const id = params.get("id") || (pathId && decodeURIComponent(pathId)) || "anonymous";
+  const pay = params.get("pay");
   const photo = document.getElementById("photo");
   const button = document.getElementById("passed");
   const error = document.getElementById("error");
-  document.getElementById("idLabel").textContent = "id: " + id;
+  const payLink = document.getElementById("payLink");
+  if (pay) payLink.href = pay;
+  document.getElementById("idLabel").textContent = "Client file: " + id;
   function fallbackStatus() {
-    return { threatId: id, currentVersion: 0, fatnessMultiplier: 1, currentPhotoUrl: "https://picsum.photos/seed/" + encodeURIComponent(id) + "/900/1200", currentPhotoName: "demo photo", buttonClickCount: 0, versionCount: 1 };
+    return { currentVersion: 0, fatnessMultiplier: 1, currentPhotoUrl: "https://picsum.photos/seed/" + encodeURIComponent(id + "-wedding") + "/900/1125", currentPhotoName: "Private gallery preview", buttonClickCount: 0, versionCount: 1 };
   }
   function render(status) {
+    photo.classList.remove("changed");
     photo.src = status.currentPhotoUrl;
-    document.getElementById("caption").textContent = status.currentPhotoName;
-    document.getElementById("level").textContent = status.currentVersion === 0 ? "Current size: baseline" : "Current size: " + Math.round(status.fatnessMultiplier * 100) + "% of original";
+    requestAnimationFrame(() => photo.classList.add("changed"));
+    document.getElementById("caption").textContent = "Private gallery preview";
+    document.getElementById("level").textContent = status.currentVersion === 0 ? "Cycle 0" : "Cycle " + status.currentVersion;
   }
   async function loadStatus() {
     const response = await fetch("/api/threats/" + encodeURIComponent(id));
