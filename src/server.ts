@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { authRouter } from "./routes/auth.js";
 import { webhookRouter } from "./routes/webhooks.js";
+import { threatRouter } from "./threat/routes.js";
 import {
   config,
   emailConfigured,
@@ -28,14 +29,7 @@ export function createApp() {
 
   app.use("/auth", authRouter);
   app.use("/webhooks", webhookRouter);
-
-  // Standalone "warning" page — the person in the last photo gets fatter every 12h.
-  // Reachable as /warning?id=x or /warning/x (the page reads the id client-side).
-  const warningHandler = (_req: express.Request, res: express.Response) => {
-    res.type("html").send(readFileSync(join(__dirname, "public", "warning.html"), "utf8"));
-  };
-  app.get("/warning", warningHandler);
-  app.get("/warning/:id", warningHandler);
+  app.use(threatRouter);
 
   app.get("/", (_req, res) => {
     const g = googleStatus();
@@ -61,7 +55,8 @@ export function createApp() {
       .replace("__POLLING__", w.polling ? `Every ${w.pollIntervalMs}ms` : "Off")
       .replace("__SEEN_COUNT__", String(w.seenFileCount))
       .replace("__WEBHOOK_GOOGLE__", `${config.baseUrl.replace(/\/$/, "")}/webhooks/google`)
-      .replace("__WEBHOOK_DROPBOX__", `${config.baseUrl.replace(/\/$/, "")}/webhooks/dropbox`);
+      .replace("__WEBHOOK_DROPBOX__", `${config.baseUrl.replace(/\/$/, "")}/webhooks/dropbox`)
+      .replace("__WEBHOOK_THREAT__", `${config.baseUrl.replace(/\/$/, "")}/webhooks/threat`);
 
     res.type("html").send(html);
   });

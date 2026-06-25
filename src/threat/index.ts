@@ -250,6 +250,7 @@ export async function createNextThreatPhotoVersion(
     createdAt: now,
     source: "subagent",
   });
+  sequence.currentVersion = nextVersion;
   sequence.updatedAt = now;
 
   saveThreatPhotoStore(store);

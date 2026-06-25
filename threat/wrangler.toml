@@ -1,0 +1,12 @@
+name = "paid-threat"
+main = "worker.js"
+compatibility_date = "2026-06-25"
+account_id = "4f54e1c6c28c6d4296f4a44c26c694cb"
+
+routes = [
+  { pattern = "paid.serg.lol", custom_domain = true },
+]
+
+[[kv_namespaces]]
+binding = "THREAT_PHOTOS"
+id = "11ea2f820a38423e8e652ebc7e5f400d"
