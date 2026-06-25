@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FolderPulse</title>
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --surface: #16161a;
+      --border: #2a2a32;
+      --text: #ececf1;
+      --muted: #8b8b98;
+      --accent: #6ee7b7;
+      --accent-dim: #134e3a;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 0.25rem; }
+    .tagline { color: var(--muted); margin-bottom: 2rem; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.75rem; }
+    .status { font-size: 1.1rem; font-weight: 600; }
+    .status.ok { color: var(--accent); }
+    .status.no { color: var(--warn); }
+    .meta { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    a.btn, button.btn {
+      display: inline-block;
+      padding: 0.5rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: #1e1e24;
+      color: var(--text);
+      cursor: pointer;
+    }
+    a.btn.primary {
+      background: var(--accent-dim);
+      border-color: #166534;
+      color: var(--accent);
+    }
+    a.btn:hover, button.btn:hover { filter: brightness(1.1); }
+    code {
+      font-size: 0.8rem;
+      background: #1e1e24;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      word-break: break-all;
+    }
+    .flow {
+      margin-top: 2rem;
+      padding: 1.25rem;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .flow strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>FolderPulse</h1>
+    <p class="tagline">OAuth → webhook (push) + poll fallback → email alert bot</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Email bot</h2>
+        <div class="status __EMAIL_STATUS_CLASS__">__EMAIL_STATUS__</div>
+        <div class="meta">Alerts → <code>__ALERT_TO__</code></div>
+        <div class="actions">
+          <button class="btn" onclick="post('/webhooks/test-email')">Send test email</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Google Drive</h2>
+        <div class="status __GOOGLE_STATUS_CLASS__">__GOOGLE_CONNECTED__</div>
+        <div class="meta">Folder: <code>__GOOGLE_FOLDER__</code></div>
+        <div class="meta">Watch: __GOOGLE_WATCH__</div>
+        <div class="actions">
+          <a class="btn primary" href="/auth/google">Connect Google</a>
+          <button class="btn" onclick="post('/webhooks/register-watch')">Renew watch</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Dropbox</h2>
+        <div class="status __DROPBOX_STATUS_CLASS__">__DROPBOX_CONNECTED__</div>
+        <div class="meta">Folder: <code>__DROPBOX_FOLDER__</code></div>
+        <div class="meta">Cursor: __DROPBOX_CURSOR__</div>
+        <div class="actions">
+          <a class="btn primary" href="/auth/dropbox">Connect Dropbox</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Watcher</h2>
+        <div class="status ok">__POLLING__</div>
+        <div class="meta">Seen files tracked: __SEEN_COUNT__</div>
+        <div class="actions">
+          <button class="btn" onclick="post('/webhooks/poll')">Run poll now</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow">
+      <strong>Webhook URLs</strong> (register in provider consoles)<br />
+      Google: <code>__WEBHOOK_GOOGLE__</code><br />
+      Dropbox: <code>__WEBHOOK_DROPBOX__</code><br /><br />
+      <strong>Public base URL:</strong> <code>__BASE_URL__</code>
+    </div>
+  </div>
+
+  <script>
+    async function post(url) {
+      const r = await fetch(url, { method: 'POST' });
+      const j = await r.json().catch(() => ({}));
+      alert(r.ok ? (j.message || j.sentTo || 'OK') : (j.error || r.statusText));
+    }
+  </script>
+</body>
+</html>

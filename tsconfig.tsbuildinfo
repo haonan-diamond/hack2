@@ -1,0 +1,1 @@
+{"root":["./src/config.ts","./src/index.ts","./src/server.ts","./src/store.ts","./src/email/sender.ts","./src/providers/dropbox.ts","./src/providers/google.ts","./src/routes/auth.ts","./src/routes/webhooks.ts","./src/watcher/index.ts"],"version":"5.9.3"}
